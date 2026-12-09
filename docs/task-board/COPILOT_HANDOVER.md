@@ -2,22 +2,21 @@
 
 - **From:** Bryan Dunlop, prepared with Claude (Anthropic), 9 Dec 2026.
 - **Written against:** the maintenance shift lead's request "New Maintenance Board MyGFO Ideas" (condensed in section 3), the first-pass mockup `maintenance-workspace-mockup.html` (v2), and `CLAUDE.md` in the sandbox.
-- **Status:** draft for pricing. The pricing request goes to CEG by **Fri 8 Jan 2027**. The priced plan is submitted by **Mon 1 Feb 2027**.
+- **Status:** draft. The plan feeds a funding request to Bryan's VP, due **Mon 1 Feb 2027**. CEG's price is the request's main number, so the pricing request goes to CEG by **Fri 8 Jan 2027**.
 - **Precedence:** if this file and the mockup disagree, this file wins. If either disagrees with `CLAUDE.md`, `CLAUDE.md` wins. Where production already does something differently, report it (section 9) rather than choosing.
 
 ## In short
 
 - **Phase 1 (firm price):** a Task Board that replaces the hangar whiteboard and fills in the end-of-shift turnover. The turnover gains an Alerts section for roadblocks.
 - **Phase 2 (priced now, built when each gate passes):**
-  - Tech Log findings appear on the board.
-  - CAMP work orders appear as one task each, after a small CAMP discovery step.
+  - The Tech Log feeds the board: new findings, planners and CAMP work orders appear as tasks. Production's Tech Log is already linked to CAMP, so the board never calls CAMP itself.
   - Parts are typed once in myGFO and reused everywhere.
 - **Phase 3 (budget placeholders):** a maintenance home page, a 72-hour timeline, and metrics.
 - **Not in scope:**
   - IMS integration. CAMP's inventory system has no API.
-  - Working CAMP work orders inside myGFO.
+  - Working work orders on the board. The Tech Log's work cards already do that.
   - Any sign-off or release on the board.
-- **Your job:** report what production already has, then mock up v3, then draft the CEG request. Do them in that order.
+- **Your job:** report what production already has, then mock up v3, then draft the CEG request, then draft the VP funding request. Do them in that order.
 
 ## Contents
 
@@ -29,7 +28,7 @@
 5. Scope to price
 6. Guardrails
 7. UI direction for mockup v3
-8. The pricing request
+8. The pricing and funding requests
 9. The report you produce
 10. Decisions and open questions
 11. Glossary
@@ -52,20 +51,24 @@ You can also read the sandbox, `bryandunlop/Fable-Antigravity` (public):
 | `docs/CANONICAL_MAINTENANCE_SURFACE.md` | The sandbox already ended up with three overlapping maintenance surfaces. Don't add a fourth. |
 | `src/components/MaintenanceBoard.tsx` | Sandbox copy of the legacy Maintenance Status Board, with its "New Task" button. |
 | `src/components/TurndownForm.tsx`, `src/components/contexts/MaintenanceContext.tsx` | The sandbox shape of the turndown report: shift, facility checks, per-aircraft status, fuel on board, and notes sections. It has no parts list and no alerts. Production may differ. |
-| `src/components/tech-log/pages/Planners.tsx`, `src/components/tech-log/engine/planner.ts`, `src/components/tech-log/types.ts` | Sandbox design for multi-day maintenance projects that wrap CAMP work orders. Includes pause reasons and a parts-order type. Reusable ideas, not scope. |
-| `src/components/tech-log/pages/WorkQueue.tsx` | The sandbox's cross-aircraft Tech Log work queue. The board must not duplicate it (TL lines, section 5.3). |
-| `src/components/tech-log/integration/campClient.ts` | The CAMP work-order operations we know are documented (`GetWODetails`, `GetClosedWorkOrders`), and one that is faked (`listOpenWorkOrders`). |
+| `src/components/tech-log/` | The sandbox Tech Log. **Production's Tech Log is a 1:1 rebuild of it, already linked to CAMP and in beta.** These files are a fair map of production's structure; part A confirms where they differ. |
+| `src/components/tech-log/pages/Planners.tsx`, `src/components/tech-log/engine/planner.ts`, `src/components/tech-log/types.ts` (`MaintenanceProject`) | Planners. A planner is a package of work for one tail, such as a 12- or 24-month inspection, prepared while the aircraft is away. It is off-ledger and can wrap CAMP work orders. Its states are Planning, In work, Paused (with a reason) and Archived. The maintenance team works from planners today (MQ-16); the board links to them (TL-02). |
+| `src/components/tech-log/pages/WorkQueue.tsx` | The cross-aircraft Tech Log work queue: new squawks, deferrals coming due, expired checks, open work orders. The board links to it and must not duplicate it (section 2). |
+| `src/components/tech-log/pages/WorkCards.tsx`, `src/components/tech-log/pages/WorkCardDetail.tsx` | Work cards: a CAMP work order pulled in and worked step by step, with parts, labour and signing. This is where aircraft work is done; the board only links to it. |
+| `src/components/tech-log/integration/campClient.ts`, `src/components/tech-log/integration/useIntegration.ts` | How the sandbox reaches CAMP. It uses documented operations (`GetWODetails`, `GetClosedWorkOrders`) and one faked operation (`listOpenWorkOrders`). Production replaced the fakes with a live link; part A5 says how. |
 
 ## Your job
 
-Do these three parts in order. Stop after each one so Bryan can review.
+Do these four parts in order. Stop after each one so Bryan can review.
 
 1. **Report what production already has** (section 9, parts A to C).
    - The scope in section 5 assumes nothing exists, but production may already hold part of it.
    - v2's sidebar lists these screens as existing: Maintenance Board, Turndown Form, Turndown Reports, Maintenance Turnover, Fuel Farm Tracker.
+   - Production's Tech Log is a 1:1 rebuild of the sandbox's. It is already linked to CAMP and is in beta. Phase 2 reads from it.
    - What exists changes the price, so this part comes first.
 2. **Build mockup v3** of the Phase 1 screens in the P&G design system (section 7). v2 was clunky and unclear; section 7 says why and what to do instead.
 3. **Draft the pricing request to CEG** (section 8, and section 9 part E). It must be specific enough for a firm price on Phase 1 and fixed prices on everything else.
+4. **Draft the VP funding request** from CEG's quote (section 8.4, and section 9 part F).
 
 ## 1. Rules for this task
 
@@ -74,7 +77,7 @@ Do these three parts in order. Stop after each one so Bryan can review.
    - That covers commits, pull requests, comments and issues.
    - Your report and mockup live where Bryan tells you, inside P&G.
 2. **Read and report. Change no production code.** The mockup is a separate artefact, not a change to production.
-3. **Make no external calls.** No CAMP calls of any kind, not even to the sandbox, no IMS, no myairops and no vendor APIs. CAMP discovery is a priced line for the developer (CW-00).
+3. **Make no external calls.** No CAMP calls of any kind, not even to the sandbox, no IMS, no myairops and no vendor APIs.
 4. **`CLAUDE.md` binds production.** Its NEVER rules are the floor. For this module the ones that matter most are:
    - Never invent a CAMP operation name.
    - CAMP calls in development and test go to the CAMP sandbox only.
@@ -97,8 +100,8 @@ Do these three parts in order. Stop after each one so Bryan can review.
 
 **When.**
 - 12 to 18 months of maintenance work has to be decided now.
-- The pricing request goes to CEG, the developer, by 8 Jan 2027. The priced plan is submitted by 1 Feb 2027.
-- Nothing can stay "TBD". Anything uncertain becomes a priced discovery step, a priced option or an exclusion (section 8).
+- The plan becomes a funding request to Bryan's VP, due 1 Feb 2027. CEG's price is its main number, so the pricing request goes to CEG, the developer, by 8 Jan 2027.
+- Nothing can stay "TBD". Anything uncertain becomes a priced option, a gated line or an exclusion (section 8).
 
 **What is fixed.**
 - **CAMP stays the airworthiness system of record.** myGFO is the record only at the moment of its own signature, in the Tech Log. The Task Board is neither: it is coordination.
@@ -106,8 +109,19 @@ Do these three parts in order. Stop after each one so Bryan can review.
   - Nothing can flow automatically from IMS into myGFO.
   - Sections 5.3 and 5.5 plan around this.
   - Revisit it only if CAMP announces an API.
-- **CAMP's maintenance integration is documented, but not fully.** The SOAP services that `CLAUDE.md` calls GEN, STA and WRK are documented. The operation that would list an aircraft's open work orders is not confirmed (CW-00).
-- **The Tech Log's live date is unknown to us.** Its production build was scoped with CEG in 2026. Anything that reads Tech Log data waits until the Tech Log is in real use; that is the vision's H0 gate.
+- **Production is already linked to CAMP.** The Tech Log, rebuilt 1:1 from the sandbox's, pulls CAMP work orders. So the board needs no CAMP integration of its own: CAMP data reaches it only through the Tech Log (G4).
+- **The Tech Log is in beta.** Anything that reads Tech Log data waits until it is out of beta.
+- **The team works from planners today, not work orders.** The project is still working out how CAMP work orders fit (MQ-16). The board handles both (TL-02, TL-03).
+- **Connectivity.** The iPads have LTE, and the VPN requirement is being removed. Wi-Fi can also be extended to the fuel pit and ramp. So the board can be online-only (PD-8).
+- **Shifts.** Maintenance runs a day shift and a PM shift, coded MXD and MXP: MX plus D or P.
+
+**How the board relates to the Tech Log.**
+- **The Tech Log is where aircraft work lives.** Its Work Queue lists open regulatory work across the fleet: squawks, deferrals coming due, open work orders. Work cards and planners are where that work is planned, done and signed.
+- **The Task Board is the shift's plan: who is doing what today.**
+  - It includes work the Tech Log never sees: fuelling, preflights, and hangar and office jobs.
+  - It carries notes, roadblocks and parts.
+  - It fills in the turnover.
+- **The two stay separate.** Aircraft tasks on the board link back to the Tech Log. The board never replaces Tech Log records, never copies them and never changes them.
 
 ## 3. The request
 
@@ -169,7 +183,7 @@ Priority can change after creation. Escalating or de-escalating asks whether the
 
 **Mid term:**
 - **Tech Log findings appear on the board automatically.** The work itself stays in the Tech Log; the board adds assignment and unofficial notes.
-- **CAMP sends work orders or maintenance planners as one task each**, for example "Work N2PG MXP-123", not as 75 line items.
+- **CAMP sends work orders or maintenance planners as one task each**, for example "Work N2PG MXP-123", not as 75 line items. (MXP is the PM maintenance shift's code; what the number counts is MQ-17.)
 
 **Long term:**
 - CAMP and IMS talk to myGFO.
@@ -204,31 +218,30 @@ That markup is the clearest statement of what a row must show.
 | 14 | No Blocked status; a roadblock note instead | TB-08 | 1 |
 | 15 | A turnover Alerts section; roadblocks carry over until cleared | TB-12 | 1 |
 | 16 | The board, not the whiteboard, is what the turnover is filled from | TB-12 | 1 |
-| 17 | Tech Log findings appear on the board, with assignment and unofficial notes; the work stays in the Tech Log | TL-01 to TL-03 | 2, gated on the Tech Log |
-| 18 | CAMP work orders or planners as one task each, titled by CAMP | CW-00 to CW-04 | 2, after CAMP discovery |
+| 17 | Tech Log findings appear on the board, with assignment and unofficial notes; the work stays in the Tech Log | TL-01, TL-04, TL-05 | 2, after the Tech Log beta |
+| 18 | CAMP work orders or planners as one task each, with their title | TL-02 (planners), TL-03 (work orders), both read from the Tech Log | 2, after the Tech Log beta |
 | 19 | Parts ordered through IMS appear with their sales order number | PT-01 (typed once in myGFO); PT-02 (import, only if IMS can export) | 2. There is no IMS API. |
 | 20 | Every task and part order workable in myGFO | Not taken as written; see below | — |
 
 **Two asks are not taken as written:**
 
 - **"Every task and part order workable in myGFO."**
-  - Taken literally, that rebuilds CAMP's work-order execution and IMS inside myGFO, which the vision rules out: "Maintenance keeps CAMP".
-  - What the board can do is make every task *visible and assignable* in myGFO, and make every part *typed once*.
+  - For aircraft work, this mostly exists already. The Tech Log's work cards let techs work CAMP work orders step by step in myGFO, with signing. The board links to that work rather than repeating it.
+  - Everything else (fuelling, preflights, hangar and office jobs) is workable on the board itself.
+  - Part orders stay in IMS, which has no API. The board's answer is that each part is *typed once* (TB-10, PT-01).
 - **"We may not be able to pull individual task cards out of CAMP."**
-  - The WRK documentation does describe work-order detail lines: squawks and tasks, each with a CAMP item status.
-  - We still put one task per work order on the board, as the shift lead asked. The line items can show read-only inside that task (CW-04), if their fields are populated in P&G's CAMP tenant.
+  - The Tech Log already pulls CAMP work orders with their detail lines: squawks and tasks, each with a CAMP status. That is true at least in the sandbox design that production was rebuilt from.
+  - We still put one task per work order or planner on the board, as the shift lead asked. The lines can show read-only inside that task (TL-06).
 
 ## 4. Roadmap
 
-All timing is proposed; it depends on CEG's start date (MQ-1).
+All timing is proposed; it depends on funding approval and CEG's start date (MQ-18).
 
 | Phase | Proposed timing | Lines | Gate to start | Priced as |
 |---|---|---|---|---|
-| 1. Task Board and turnover | Build Feb to Apr 2027. Two-week pilot with one shift. Live by May 2027. | TB-01 to TB-16, plus the OP lines Bryan picks | CEG start date (MQ-1) | Firm; options fixed each |
-| 2a. CAMP discovery | From Feb 2027, alongside Phase 1 | CW-00 | CAMP integration access and sandbox credentials (MQ-3) | Fixed, small |
-| 2b. Parts typed once | Jun to Aug 2027 | PT-01 | Phase 1 live, and the parts coordinator agrees to enter order details (MQ-5) | Fixed now, built later |
-| 2c. Tech Log on the board | Once the Tech Log has been in real use for a month | TL-01 to TL-03 | Tech Log live: the vision's H0 gate (MQ-6) | Fixed now, built when the gate passes |
-| 2d. CAMP work on the board | After CW-00, from Q3 2027 | CW-01 to CW-04; PT-02 if IMS can export | CW-00 findings. Production CAMP is a reviewed, human-gated promotion. | Priced now on written assumptions; confirmed after CW-00 |
+| 1. Task Board and turnover | Build from funding approval, assumed Mar to May 2027. Two-week pilot with one shift. Live by about Jun 2027. | TB-01 to TB-16, plus the OP lines Bryan picks | Funding approval and CEG's start (MQ-18) | Firm; options fixed each |
+| 2a. Tech Log on the board | After Phase 1, about Jul to Sep 2027 | TL-01 to TL-06 | The Tech Log is out of beta, and MQ-16 (planners or work orders) is answered | Fixed now, built when the gate passes |
+| 2b. Parts typed once | About Jul to Sep 2027 | PT-01; PT-02 only if IMS can export | Phase 1 live, and the parts coordinator agrees to enter order details (MQ-5) | Fixed now, built later |
 | 3. Maintenance home and beyond | Q4 2027 to mid 2028 | H-01 to H-04 | Phases 1 and 2 live, and myairops OData answered (`CLAUDE.md` OQ2) | Budget placeholder |
 
 **Phase 1 is live when:**
@@ -299,6 +312,7 @@ Sizes are **our guesses before anyone has read production**. Replace them with y
 **TB-04 Today and Up next.** Size M.
 - **Two places:** every task is either on Today's board or in Up next. New tasks go to Today unless the TB-02 tick is cleared.
 - **Activating:** the lead adds Up next tasks to Today, one at a time or several at once. A task can also go back to Up next.
+- **Shifts:** two a day, Day (MXD) and PM (MXP).
 - **Shift boundary:** the shift ends when the turnover is submitted, not at a clock time (PD-2). On submission:
   - Done tasks leave the board but stay in history.
   - The outgoing lead is asked to hand off each In-work task (TB-11), or to keep it with the same person.
@@ -330,14 +344,16 @@ Sizes are **our guesses before anyone has read production**. Replace them with y
 **TB-07 Notes and references.** Size S.
 - **Notes:** anyone can add a timestamped note. Notes are unofficial; they are not maintenance records.
 - **References** are typed chips:
-  - CAMP work order or MXP number
+  - CAMP work order
+  - Planner
+  - Shift number (MXD- or MXP-; MQ-17)
   - Tech Log number
   - TechOps reference
   - Sales order number
   - PO number
   - Other
 
-  Typed references let Phase 2 link to CAMP and to parts without anyone retyping them.
+  Typed references let Phase 2 link to the Tech Log and to parts without anyone retyping them.
 - **Done when:**
   - Notes show the author's initials and the time, newest first.
   - References are stored with their type, not as free text.
@@ -454,73 +470,63 @@ Sizes are **our guesses before anyone has read production**. Replace them with y
 
 ### 5.3 Phase 2 (priced now; built when its gate passes)
 
-**PT-01 Parts typed once.** Size M. Gate: Phase 1 is live and the parts coordinator agrees (MQ-5).
-- **The Parts view:** a list of every part line across all tasks, filterable by status and tail. It works like v2's Parts page, but it is fed by the tasks.
-- **The coordinator** orders through IMS and enters the order details in myGFO **once**: sales order, PO, ETA and tracking.
-- **Reuse:** those details then appear on the task, on the board and in the turnover.
-- **If production already has a part tracker,** this line connects the task parts block to it instead.
-- **Done when:** a part requested on a task appears in the Parts view, and order details entered there show on the task and in the next turnover draft.
+The board reads aircraft work from the Tech Log. Production's Tech Log is a 1:1 rebuild of the sandbox's, already linked to CAMP and in beta. So Phase 2 adds no CAMP integration, and the board never calls CAMP (G4).
 
-**TL-01 Tech Log findings become tasks.** Size M. Gate: the Tech Log has been in real use for a month (MQ-6).
-- **When a defect is opened** in the production Tech Log, a task appears on the board. It carries:
+**TL-01 New Tech Log findings become tasks.** Size M. Gate: the Tech Log is out of beta.
+- **When a defect is opened** in the Tech Log, a task appears on Today's board. It carries:
   - Source "Tech Log", the tail, and the defect number as a reference.
   - A subject taken from the defect description.
   - A link to the defect.
 - **Default priority:** 5 if the defect grounds the aircraft, otherwise 3 (PD-13). Leads can change it.
 - **Done when:** a defect opened in the Tech Log appears as exactly one task, with no duplicate if the trigger fires twice.
 
-**TL-02 Linked tasks follow the Tech Log.** Size M.
-- **State shown:** a linked task shows the Tech Log's state: open, deferred (with category and expiry), or closed.
+**TL-02 Planners become tasks.** Size M. Gate: as TL-01, and MQ-16 answered.
+- **Each planner** (a package of work for one tail, such as a 24-month inspection) appears as one task, "Work <tail> <planner name>", linked to the planner.
+  - It goes to Up next.
+  - The lead puts it on Today when the shift works it.
+- **State:** the task shows the planner's state. When a planner is paused, its reason and note show as a read-only roadblock, so they reach the turnover's Alerts without anyone retyping them.
+- **Closing:** archiving the planner closes the task.
+- **Done when:**
+  - Creating, pausing and archiving a planner in the Tech Log shows on the board within the TB-14 update time.
+  - A pause reason appears in the next turnover's Alerts.
+
+**TL-03 CAMP work orders become tasks.** Size S to M. Gate: as TL-01.
+- **Each open CAMP work order** the Tech Log holds appears as one task, never one per line item.
+  - Its title comes from the Tech Log's work-order data.
+  - It goes to Up next.
+- **No double counting:** a work order already wrapped by a planner is not added again; the planner's task stands for it (PD-15).
+- **Closing:** the task closes when the work order closes in the Tech Log.
+- **How much this matters** depends on how far the team moves from planners to work orders (MQ-16).
+- **Done when:**
+  - Each open work order is exactly one task.
+  - A planner's work orders add no extra tasks.
+  - Closing a work order closes its task.
+
+**TL-04 Linked tasks follow the Tech Log.** Size M.
+- **State shown:** a linked task shows the Tech Log's state: open, deferred (with category and expiry), in work, paused, or closed.
 - **Closing:** a linked task can't be marked Done on the board. It closes as "Closed in Tech Log" when the Tech Log record closes.
 - **Deferrals:** a deferral moves the task to Up next and shows its expiry. The expiry is read from the Tech Log and never recalculated on the board (G3).
 - **Done when:**
   - The board offers no Done action on a linked task.
-  - Closing the defect in the Tech Log closes the task.
+  - Closing the record in the Tech Log closes the task.
   - A deferral's expiry on the board matches the Tech Log exactly.
 
-**TL-03 One-way only.** Size S, mostly tests.
-- Board notes, roadblocks and parts never write into the Tech Log, and the Tech Log never reads them.
-- If production has an equivalent of the sandbox's Work Queue, link to it; don't copy it.
-- **Done when:** automated tests prove that nothing from the board reaches Tech Log tables or the signing service.
+**TL-05 One-way only.** Size S, mostly tests.
+- **No writing back:** board notes, roadblocks and parts never write into the Tech Log, and the Tech Log never reads them.
+- **Link, don't copy:** the board links to the Work Queue, work cards and planners; it doesn't copy them.
+- **Parts on linked work:** where the Tech Log already tracks parts for a planner or work card, the board shows them read-only instead of asking for them again.
+- **Done when:** automated tests prove that nothing from the board reaches Tech Log tables, the signing service or CAMP.
 
-**CW-00 CAMP discovery.** Size S to M. Fixed price. CAMP sandbox only, with CAMP's integration credentials.
-- **The checks:**
-  - **Access.** Confirm P&G's integration access with CAMP, and any fee for it (MQ-3).
-  - **Listing open work orders.** Find out whether a *documented* operation lists an aircraft's open work orders. Only `GetWODetails` and `GetClosedWorkOrders` are confirmed today. Do not guess one (`CLAUDE.md`).
-  - **Fields.** Check which `GetWODetails` header and detail-line fields are populated in P&G's tenant; this is the sandbox's "C9" question. In particular, is there a title or description to use as the task subject? The sandbox's mock gives each work order a `title`, but unlike the schedule, ICAO, department, lead technician and service centre fields, it isn't marked as coming from the WRK documentation. Treat it as unconfirmed.
-  - **MXP numbers and planners.** Confirm what an MXP number is in CAMP (MQ-2), and whether "maintenance planners" exist as an API object.
-  - **CAMP-side settings.** Some vendors' CAMP integrations need options switched on per aircraft in CAMP.
-  - **Matching.** Confirm the tail and serial number matching, which must be exact.
-- **Output:**
-  - A one-page findings note.
-  - Sample sandbox data, with no secrets.
-  - A confirmed price for CW-01 to CW-04.
+**TL-06 Progress inside the task.** Size S to M. Option.
+- **What it shows:** inside a planner or work-order task, read-only progress from the Tech Log. That is either work cards done out of total, or work-order lines by CAMP status, for example "42 of 75 complied with".
+- **Where:** the lines stay off the board itself.
 
-**CW-01 Add CAMP work by number.** Size M, or L if this is production's first CAMP integration.
-- **The flow:** the lead types a work order number. myGFO fetches the work order with `GetWODetails` and creates one task, for example "Work N901XA WO-2026-118", plus CAMP's title if CW-00 finds one. The task has source "CAMP" and the number as a reference.
-- **The CAMP client:** use production's client if the Tech Log already has one. Otherwise build the shared client to `CLAUDE.md`:
-  - LogIn, then calls, then LogOff in a `finally`.
-  - The error taxonomy as named constants.
-  - Key Vault for secrets.
-  - Sandbox-only in development and test.
-- **Done when:**
-  - A valid work order number creates one task.
-  - An unknown number returns CAMP's "no matching record", shown as a plain message; nothing is retried in a loop.
-  - No CAMP call in development or test reaches production.
-
-**CW-02 CAMP status follows.** Size S to M.
-- **Refresh:** the task refreshes the work order's header status when opened, and on a configurable schedule, every few hours.
-- **Closing:** when CAMP reports Complied With or Cancelled, the task closes as "Closed in CAMP".
-- **Done when:** a work order marked Complied With in the CAMP sandbox closes its task at the next refresh.
-
-**CW-03 Automatic pull of open work orders.** Size M.
-- **Only if CW-00 finds a documented operation.**
-- New open work orders for each tail become Up next tasks, one per work order and never one per line item.
-
-**CW-04 Read-only progress inside the task.** Size M.
-- **Only if CW-00 finds the fields populated.**
-- Inside a CAMP task, show the work order's line items read-only, with counts by CAMP status, for example "42 of 75 complied with".
-- The line items stay off the board itself.
+**PT-01 Parts typed once.** Size M. Gate: Phase 1 is live and the parts coordinator agrees (MQ-5).
+- **The Parts view:** a list of every part line across all tasks, filterable by status and tail. It works like v2's Parts page, but it is fed by the tasks.
+- **The coordinator** orders through IMS and enters the order details in myGFO **once**: sales order, PO, ETA and tracking.
+- **Reuse:** those details then appear on the task, on the board and in the turnover.
+- **If production already has a part tracker,** this line connects the task parts block to it instead.
+- **Done when:** a part requested on a task appears in the Parts view, and order details entered there show on the task and in the next turnover draft.
 
 **PT-02 Import an IMS export.** Size M.
 - **Only if IMS can export orders as CSV or Excel, even by hand (MQ-5).**
@@ -541,10 +547,10 @@ Sizes are **our guesses before anyone has read production**. Replace them with y
 
 - **Any IMS integration.** IMS has no API. Re-scope only if CAMP releases one.
 - **Screen scraping or robotic automation of CAMP or IMS screens.** It is fragile, and it may breach the vendor's terms.
-- **Working CAMP work orders or task cards inside myGFO.** Also out: any sign-off, inspection, release to service or airworthiness statement on the board.
-- **Writing to CAMP from the board.** The Tech Log's own CAMP push is a separate Tech Log item.
+- **Working work orders on the board.** The Tech Log's work cards do that, with signing; the board links to them. Also out: any sign-off, inspection, release to service or airworthiness statement on the board.
+- **Any CAMP call from the board,** read or write. CAMP data comes through the Tech Log.
 - **Writing to myairops.**
-- **Offline use of the board.** If MQ-7 shows the Wi-Fi is unreliable, offline becomes a priced option.
+- **Offline use of the board.** The iPads have LTE and the VPN requirement is being removed, or Wi-Fi can be extended, so online-only is enough.
 - **Replacing the turnover form.** Phase 1 extends it.
 - **Labour tracking, shift scheduling and vacation.** The sandbox has designs for these, but nobody asked.
 - **Notifications** beyond OP-04.
@@ -556,9 +562,9 @@ These hold for every line in section 5.
 | # | Guardrail |
 |---|---|
 | G1 | **Coordination only.** Nothing on the board is a maintenance record entry, a sign-off, an inspection, a release to service or a statement of airworthiness. Board actions never use those words: a task is "Done", not "signed off". |
-| G2 | **Data flows one way.** Tech Log and CAMP state may flow into the board, but nothing flows back. The board never writes to Tech Log tables, the signing service, CAMP or myairops. |
+| G2 | **Data flows one way.** Tech Log state, including the CAMP work orders the Tech Log holds, may flow into the board, but nothing flows back. The board never writes to Tech Log tables, the signing service, CAMP or myairops. |
 | G3 | **Regulatory logic stays where it lives.** MEL categories, deferral clocks, RII rules and release rules belong to the Tech Log engine. The board shows their results and never recalculates them. |
-| G4 | **CAMP follows `CLAUDE.md`.** Sandbox only in development and test; going to production is a reviewed, human-gated step. Use documented operations only, and match tails and serial numbers exactly. Error codes are named constants. LogIn, then calls, then LogOff in a `finally`. Never log the security key or request bodies. |
+| G4 | **The board never calls CAMP.** CAMP data reaches it only through the Tech Log's existing link. That link follows `CLAUDE.md`: sandbox only in development and test, a reviewed, human-gated step to production, documented operations only, and exact tail and serial number matching. |
 | G5 | **No IMS automation.** There is no API, and no scraping or robotic automation either. |
 | G6 | **Board data is ordinary data with a full history.** It doesn't use the ledger tables, which are for signed regulatory records. But every change is logged, and nothing is hard-deleted. |
 | G7 | **A submitted turnover doesn't change.** It keeps what it said when submitted. |
@@ -616,7 +622,7 @@ v2 tried to be a whole maintenance workspace: home, work, handoff, fleet, Tech L
 5. **The end-of-shift turnover draft,** pre-filled, with Alerts.
 6. **Options, if Bryan asks:** the TV view (OP-01) and the Parts view (PT-01).
 
-Phase 2 shows only as placeholders: the source labels on rows, and the "Add CAMP work by number" field.
+Phase 2 shows only as placeholders: source labels on rows (From Tech Log, From planner, From CAMP), and a linked task's read-only state.
 
 ### 7.4 Wireframes
 
@@ -625,14 +631,14 @@ These are low fidelity. Layout and content matter; styling comes from the P&G de
 **Board, iPad landscape:**
 
 ```
-+--------------------------------------------------------------------------------------------+
-| Task Board   Wed 9 Dec, PM shift      [Mine] [Unassigned]    Up next (6)     [+ New task]   |
++---------------------------------------------------------------------------------------------+
+| Task Board   Wed 9 Dec, PM shift (MXP) [Mine] [Unassigned]   Up next (6)     [+ New task]   |
 | Group by: (o) Tail and area  ( ) Priority                                                   |
-+--------------------------------------------------------------------------------------------+
++---------------------------------------------------------------------------------------------+
 | N900XA                                                                                      |
 |   [P3 Today]        Load charts                                    (AR) In work          >  |
 | N901XA                                                                                      |
-|   [P2 Time allows]  Work 24-month planner  WO-2026-118             (MC) Handoff          >  |
+|   [P2 Time allows]  Work 24-month inspection [Planner]             (MC) Handoff          >  |
 |                     "Panels 1-4 open. Next: ops check."                                     |
 |   [P3 Today]        Due list items                              [ Grab ] Not started     >  |
 | N902XA                                                                                      |
@@ -641,7 +647,7 @@ These are low fidelity. Layout and content matter; styling comes from the P&G de
 | MISC                                                                                        |
 |   [P4 Serious]      Fuel pit hose  [Roadblock, day 2] [1 part] [3 notes]  (AR) In work   >  |
 | > Done this shift (5)                                                                       |
-+--------------------------------------------------------------------------------------------+
++---------------------------------------------------------------------------------------------+
 ```
 
 **Task detail, side panel:**
@@ -698,22 +704,22 @@ These are low fidelity. Layout and content matter; styling comes from the P&G de
 **End-of-shift turnover, pre-filled draft:**
 
 ```
-+--------------------------------------------------------------------+
-| Turnover, PM shift, Wed 9 Dec           Draft, filled from the board |
-+--------------------------------------------------------------------+
-| ALERTS (open roadblocks)                                            |
-|   MISC    Fuel pit hose: Need new hose. Old one burst. Day 2. (AR)  |
-| COMPLETED THIS SHIFT                                                |
-|   N900XA  Load charts (AR)                                          |
-|   N902XA  Preflight and dispatch (DN)                               |
-| HANDED OFF                                                          |
-|   N901XA  Work 24-month planner (MC): Panels 1-4 open. Next: ...    |
-| PARTS                                                               |
-|   Hose and head assembly, P/N ABCD1234, Ordered, SO 55123, Fri 11   |
-| AIRCRAFT        existing section; fuel on board pre-filled          |
-| FACILITY CHECKS and NOTES        existing sections                  |
-|                                       [Edit]   [Submit turnover]    |
-+--------------------------------------------------------------------+
++----------------------------------------------------------------------+
+| Turnover, PM shift (MXP), Wed 9 Dec     Draft, filled from the board |
++----------------------------------------------------------------------+
+| ALERTS (open roadblocks)                                             |
+|   MISC    Fuel pit hose: Need new hose. Old one burst. Day 2. (AR)   |
+| COMPLETED THIS SHIFT                                                 |
+|   N900XA  Load charts (AR)                                           |
+|   N902XA  Preflight and dispatch (DN)                                |
+| HANDED OFF                                                           |
+|   N901XA  Work 24-month inspection (MC): Panels 1-4 open. Next: ...  |
+| PARTS                                                                |
+|   Hose and head assembly, P/N ABCD1234, Ordered, SO 55123, Fri 11    |
+| AIRCRAFT        existing section; fuel on board pre-filled           |
+| FACILITY CHECKS and NOTES        existing sections                   |
+|                                       [Edit]   [Submit turnover]     |
++----------------------------------------------------------------------+
 ```
 
 ### 7.5 Words
@@ -729,20 +735,21 @@ These are low fidelity. Layout and content matter; styling comes from the P&G de
 | Done | complete, signed off, closed out |
 | From Tech Log, From CAMP | Tech Log sample, CMP sample, synced, freshness |
 | CAMP | CMP |
+| Day shift (MXD), PM shift (MXP) | AM shift, night shift |
+| Planner | project, package |
 
 **Priority words:** P1 Daily, P2 Time allows, P3 Today, P4 Serious, P5 AOG. Only P4 and P5 get colour: amber and red. The number and the word always show.
 
-## 8. The pricing request
+## 8. The pricing and funding requests
 
 ### 8.1 Pricing categories
 
 | Category | Meaning | Lines |
 |---|---|---|
 | Firm | Fixed price; the scope is clear | TB-01 to TB-16 |
-| Option | Fixed price each; Bryan picks | OP-01 to OP-07 |
-| Gated | Fixed price now, built when the gate passes. The price stays valid until a stated date. | PT-01, TL-01 to TL-03 |
-| Discovery | Fixed price. The output is findings plus a confirmed price for the lines that depend on it. | CW-00 |
-| Discovery-dependent | Priced now on written assumptions; confirmed or revised after discovery | CW-01 to CW-04, PT-02 |
+| Option | Fixed price each; Bryan picks | OP-01 to OP-07, TL-06 |
+| Gated | Fixed price now, built when the gate passes. The price stays valid until a stated date. | TL-01 to TL-05, PT-01 |
+| Conditional | Priced only if its condition is confirmed before 8 Jan | PT-02 (IMS can export orders, MQ-5) |
 | Placeholder | A budget figure only, priced in a later cycle | H-01 to H-04 |
 | Excluded | Not priced; listed so nobody assumes it | Section 5.5 |
 
@@ -757,19 +764,17 @@ These are low fidelity. Layout and content matter; styling comes from the P&G de
 - **Validity:** how long gated prices stay valid; ask for at least the end of 2027.
 - **The rest of the precedent:** the rate, the warranty period, and the exclusions, following the earlier request (`docs/phase2-scope-reduction-request.md`).
 
-**CAMP's own fees.** If CAMP charges for integration access (MQ-3), that is a separate budget line from CEG's.
+**Contingency.** The funding request should carry a contingency on the gated and conditional lines; 10 to 20 percent is common. GFO holds it; it is not added to CEG's lines.
 
-**Contingency.** The budget submission should carry a contingency on the gated and discovery-dependent lines; 10 to 20 percent is common. GFO holds it; it is not added to CEG's lines.
-
-**Our guess for Phase 1** is roughly 300 to 500 hours before anyone has read production. Most of the spread comes from TB-12, and from how much of the existing board and turnover can be reused. Your part B estimate replaces this guess.
+**Our guesses** are roughly 300 to 500 hours for Phase 1 and 150 to 300 for Phase 2, before anyone has read production. Most of the spread comes from TB-12, and from how much of the existing board and turnover can be reused. Your part B estimate replaces this guess.
 
 ### 8.3 Timeline to 1 February
 
 | Date | Step | Who |
 |---|---|---|
 | Wed 9 Dec | Handover ready | Bryan, Claude |
-| by Fri 11 Dec | Send CAMP questions MQ-3, MQ-4 and MQ-5, because vendor answers take time | Bryan |
-| by Fri 11 Dec | Answer MQ-1, MQ-2 and MQ-7 to MQ-10 with the shift lead | Bryan, shift lead |
+| by Fri 11 Dec | Settle MQ-16 and MQ-17 with the shift lead, and MQ-5 with the parts coordinator | Bryan |
+| by Fri 11 Dec | Answer MQ-8 to MQ-10 with the shift lead, and start the two-week baseline count (section 8.4) | Bryan, shift lead |
 | Mon 14 to Wed 16 Dec | Report parts A to C | Copilot |
 | Thu 17 to Fri 18 Dec | Build mockup v3, and walk it through on a hangar iPad with the shift lead and two techs | Copilot, Bryan |
 | Mon 21 to Wed 23 Dec | Revise, and freeze the Phase 1 scope | Bryan |
@@ -777,8 +782,36 @@ These are low fidelity. Layout and content matter; styling comes from the P&G de
 | Mon 4 to Wed 6 Jan | Draft the CEG request (part E); Bryan reviews | Copilot, Bryan |
 | Fri 8 Jan | Send to CEG | Bryan |
 | by Fri 22 Jan | CEG quote, plus one clarification round | CEG |
-| Mon 25 to Fri 29 Jan | Final quote and internal approval | Bryan |
-| Mon 1 Feb | Submitted | Bryan |
+| Mon 25 to Wed 27 Jan | Final quote; draft the VP funding request (part F) | Bryan, Copilot |
+| Thu 28 to Fri 29 Jan | Review and finish the funding request | Bryan |
+| Mon 1 Feb | Funding request to the VP | Bryan |
+
+### 8.4 The VP funding request
+
+The 1 Feb deadline is a funding request to Bryan's VP. CEG's quote supplies the numbers. The request also needs:
+
+- **The ask.** Phase 1 firm, the chosen options, Phase 2 at its gated prices, and the contingency (section 8.2). Phase it by quarter, so the VP sees when the money is spent.
+- **What it buys:**
+  - The whiteboard retired, and the turnover filled from the board instead of retyped.
+  - Roadblocks visible to leadership without anyone asking.
+  - Parts typed once.
+  - Aircraft work from the Tech Log on the same board as everything else.
+- **Why now.** The Tech Log is in beta, so the board can build on it while that work is fresh. Meanwhile, every shift retypes the whiteboard into the turnover.
+- **Risks and dependencies:**
+  - The Tech Log leaving beta, which gates Phase 2.
+  - The VPN requirement being removed, or Wi-Fi reaching the fuel pit and ramp.
+  - The planner-or-work-order question (MQ-16).
+  - IMS having no API.
+  - CEG's capacity alongside the Tech Log work.
+- **How success is measured.** The go-live conditions in section 4, plus the baseline below, measured again three months after go-live.
+
+**Baseline to collect now.** Two weeks of simple counts from the shift lead make the case, and later become the success measures:
+- Minutes per shift spent typing the turnover.
+- Status questions from leadership per week.
+- Tasks carried over per shift, and how many were dropped or missed.
+- Roadblocks open at once, and the age of the oldest.
+
+Don't invent savings. Without the baseline, the request states its benefits without numbers.
 
 ## 9. The report you produce
 
@@ -797,12 +830,15 @@ Answer each point with file paths:
   - How its sections are configured, and where it is stored.
   - Can a submitted report be edited? Does the incoming shift acknowledge it?
 - **A3 Parts:** is there a part tracker or parts list anywhere in production? What are its fields and statuses?
-- **A4 Tech Log:**
-  - Is it in production, and live for which tails?
-  - Its defect and deferral data model.
-  - How a new defect could be picked up for TL-01: an event, a query, or an outbox.
-  - Is there a cross-aircraft work queue?
-- **A5 CAMP:** any CAMP client code, configuration key names (names only, never values), sandbox and production gating, the operations used, and tests.
+- **A4 Tech Log (in beta; a 1:1 rebuild of the sandbox's):**
+  - Which tails the beta covers, and where it differs from the sandbox.
+  - Its defect, deferral, planner and work-order models as built.
+  - How the board could pick up a new defect, a planner change or a work-order change: an event, a query, or an outbox.
+  - Whether the Work Queue, work cards and Planners exist as in the sandbox, and which ones the team uses.
+- **A5 The CAMP link:**
+  - Client code, configuration key names (names only, never values), sandbox and production gating, refresh schedule, and tests.
+  - Which operations it calls. The sandbox faked the list of open work orders, so name the operation production uses and where CAMP documents it. An operation that isn't in the GEN, STA or WRK documentation is a finding (`CLAUDE.md`: never invent one).
+  - Whether work-order titles and detail lines are populated for P&G's tails.
 - **A6 Platform:**
   - The front-end and back-end stack as built.
   - Sign-in and roles: which app roles or groups exist for maintenance.
@@ -841,6 +877,10 @@ Follow the shape of `docs/phase2-scope-reduction-request.md`. Include:
 - Exclusions (section 5.5).
 - Price validity for the gated lines.
 
+### Part F: draft VP funding request
+
+Once CEG's final quote is in, draft the request in section 8.4's shape, in P&G's format if there is one (MQ-18). Use only CEG's numbers, the contingency Bryan chooses, and the baseline counts if they were collected. Mark anything estimated as an estimate.
+
 ## 10. Decisions and open questions
 
 ### 10.1 Fixed
@@ -855,6 +895,10 @@ Follow the shape of `docs/phase2-scope-reduction-request.md`. Include:
 | F-6 | Choosing several tails creates separate tasks. | Shift lead |
 | F-7 | Priority runs 1 to 5 as the shift lead defined it, with 5 highest. | Shift lead |
 | F-8 | The `CLAUDE.md` rules bind: CAMP sandbox only, no invented CAMP operations, myairops read-only, and no secrets in code. | `CLAUDE.md` |
+| F-9 | 1 Feb is a funding request to Bryan's VP. | Bryan, 9 Dec |
+| F-10 | Production's Tech Log is a 1:1 rebuild of the sandbox's. It is already linked to CAMP, holds the work orders, and is in beta. The board reads CAMP data through it and never calls CAMP. | Bryan, 9 Dec |
+| F-11 | MXD and MXP are the maintenance day and PM shift codes. | Bryan, 9 Dec |
+| F-12 | The board is online-only. The iPads have LTE, and the VPN requirement is being removed, or Wi-Fi extended. | Bryan, 9 Dec |
 
 ### 10.2 Proposed (to confirm)
 
@@ -867,27 +911,34 @@ Follow the shape of `docs/phase2-scope-reduction-request.md`. Include:
 | PD-5 | Roadblock text is required, its category optional, and it shows amber, not red. | Visibility without alarm. The categories make metrics possible later (H-03). | Shift lead |
 | PD-6 | Handing off an aircraft task requires "Left open or disturbed". | Gaps at shift change are a known accident cause. | Director of maintenance, shift lead |
 | PD-7 | Techs create and grab tasks. Leads also assign, activate, cancel and manage templates. Others are read-only. | This is how the whiteboard works today. | Bryan, director of maintenance |
-| PD-8 | The board is online-only in Phase 1. | The board lives in the hangar, and offline use adds cost. | Shift lead (MQ-7) |
+| PD-8 | The board is online-only in Phase 1. | Confirmed 9 Dec (F-12). | Done |
 | PD-9 | A Tech Log task closes only when its Tech Log record closes. | There is one truth for regulatory state. | Bryan |
-| PD-10 | CAMP tasks start as "add by work order number". Automatic pull comes only if CAMP documents a list operation. | It uses only confirmed operations. | Bryan |
+| PD-10 | Aircraft work reaches the board only through the Tech Log. New findings go to Today; planners and work orders go to Up next. | One integration point, already linked to CAMP. Up next keeps long-running work from flooding the shift. | Bryan, shift lead |
 | PD-11 | Parts are typed once in myGFO, and the coordinator enters the order details. | It is the best that can be done without an IMS API. | Shift lead, parts coordinator |
-| PD-12 | Phase 1 is priced firm; everything else is priced as options, gated, discovery or placeholder lines (section 8). | The 1 Feb deadline needs numbers without TBDs. | Bryan |
+| PD-12 | Phase 1 is priced firm; everything else is priced as option, gated, conditional or placeholder lines (section 8). | The VP request needs numbers without TBDs. | Bryan |
 | PD-13 | A Tech Log task defaults to priority 5 if the defect grounds the aircraft, otherwise 3. | A reasonable start that leads can adjust. | Shift lead |
 | PD-14 | Leads and the task's point of contact can change its priority. | It prevents priority churn. | Shift lead |
+| PD-15 | A work order wrapped by a planner appears once, as the planner's task. | No double counting on the board. | Shift lead |
 
-### 10.3 Open questions
+### 10.3 Questions
+
+#### Answered on 9 Dec
+
+| # | Question | Answer | Effect |
+|---|---|---|---|
+| MQ-1 | What is due on 1 Feb? | A funding request to Bryan's VP. | Section 8.4 and part F. When funding is approved, and when CEG can start, is now MQ-18. |
+| MQ-2 | What is an MXP number? | A shift code: MX plus D for the day shift or P for the PM shift. | Shift names on the board (TB-04). What the number counts is now MQ-17. |
+| MQ-3, MQ-4 | CAMP integration access; listing open work orders; work-order titles | Production is already linked to CAMP, and the work orders are in the Tech Log, a 1:1 rebuild of the sandbox's. | The CAMP discovery and CAMP lines are gone; the board reads from the Tech Log (TL-02, TL-03). Part A5 checks which operations the link uses. |
+| MQ-6 | When does the Tech Log go live? | It is in beta now. | The TL gate is "out of beta". |
+| MQ-7 | Is the connection reliable at the fuel pit and ramp? | The iPads have LTE, and the VPN requirement is being removed. Wi-Fi can also be extended. | Online-only (F-12). Removing the VPN requirement, or extending Wi-Fi, is a go-live dependency for the pit and ramp. |
+
+#### Still open
 
 The "Default" column is what we assume if there is no answer by 23 Dec.
 
 | # | Question | Who answers | Blocks | Default |
 |---|---|---|---|---|
-| MQ-1 | What exactly is due on 1 Feb: a budget line, a PO or a statement of work? When could CEG start? | Bryan | Timing; what must be firm | Plan as section 4 |
-| MQ-2 | What is an MXP number: a CAMP work order number, a CAMP planner or package number, or an internal number? Is a "24-month MX planner" a CAMP object? | Shift lead | CW-01, CW-03 | Treat it as a CAMP work order number; CW-00 confirms |
-| MQ-3 | Does P&G's CAMP subscription include integration (API) access, and at what cost? Have sandbox integration credentials been issued? | Bryan, to CAMP | CW-00 and the CW budget | CW-00 covers it; add any CAMP fee as a budget line |
-| MQ-4 | Is there a documented CAMP operation that lists an aircraft's open work orders? Does the work order header carry a title? | Bryan, to CAMP | CW-03; task titles | Add by number only (CW-01); CW-03 not priced |
-| MQ-5 | Can IMS export orders as CSV or Excel, even by hand? Who orders through IMS, and will they enter the order details in myGFO? | Parts coordinator; CAMP | PT-01, PT-02 | PT-01 priced; PT-02 excluded |
-| MQ-6 | When will the Tech Log be live in production, and on which tails? | Bryan, CEG | Timing of the TL lines | TL lines gated, with no date |
-| MQ-7 | Is the Wi-Fi reliable everywhere tasks get updated: the hangar floor, the fuel pit and the ramp? | Shift lead | Whether offline use is needed | Online-only |
+| MQ-5 | Can IMS export orders as CSV or Excel, even by hand? Who orders through IMS, and will they enter the order details in myGFO? | Parts coordinator | PT-01, PT-02 | PT-01 priced; PT-02 excluded |
 | MQ-8 | Is there one board for the whole team, or one per hangar or base? | Shift lead | TB-01 | One board, with Hangar as an area |
 | MQ-9 | Who outside maintenance should see the board (operations, pilots, leadership), and read-only or not at all? | Bryan, director of maintenance | TB-15 | Leadership read-only; no one else |
 | MQ-10 | Is a required "Left open or disturbed" note on aircraft handoffs acceptable? | Director of maintenance, shift lead | TB-11 | Required |
@@ -896,6 +947,9 @@ The "Default" column is what we assume if there is no answer by 23 Dec.
 | MQ-13 | Is a hangar TV view wanted, and how would a shared screen sign in? | Shift lead, IT | OP-01 | OP-01 priced as an option |
 | MQ-14 | Is there a budget ceiling for the 12 to 18 months? | Bryan | Which options to take | None assumed |
 | MQ-15 | How long should done tasks be kept, and does the director of maintenance want reports on them? | Director of maintenance | OP-07, H-03 | Keep everything; reports wait for H-03 |
+| MQ-16 | When the team "uses planner", is that the Planners page in the Tech Log, or planning inside CAMP? Will the team move to CAMP work orders, and when? | Bryan, shift lead | TL-02, TL-03 | Both priced; TL-02 assumes the Tech Log's Planners |
+| MQ-17 | In "MXP-123", what does the number count: a planner, a work order, a turnover, or something else? | Shift lead | TB-07 reference types; routing Tech Log work to a shift | Stored as a typed "shift number" reference |
+| MQ-18 | When is funding approval expected, and when could CEG start? Does the VP expect a set format? | Bryan | Phase 1 dates; part F | Approval in Feb and CEG starting in Mar 2027; a plain memo |
 
 When a question is answered, update this section. If an answer changes a `CLAUDE.md` rule or one of its Open Questions, update `CLAUDE.md` too.
 
@@ -911,10 +965,12 @@ When a question is answered, update this section. If an answer changes a `CLAUDE
 | Roadblock | A short note of what is stopping the work. It is not a status. |
 | Alerts | The new turnover section that lists open roadblocks. |
 | Turnover, turndown | The end-of-shift report. Both words are in use, and production may have both screens (A2). |
-| MXP number | Not yet known (MQ-2). |
+| MXD, MXP | The maintenance shift codes: MX plus D for the day shift or P for the PM shift. What the number in "MXP-123" counts is MQ-17. |
+| Planner | A package of work for one tail, such as a 24-month inspection, kept in the Tech Log. It is off-ledger and can wrap CAMP work orders. |
+| Work Queue, work cards | Tech Log screens. The Work Queue lists open regulatory work across the fleet. A work card is where a CAMP work order is worked and signed. |
 | CAMP | CAMP Systems, the airworthiness system of record. GEN, STA and WRK are its integration services. |
 | IMS | CAMP's inventory management system. It has no API at present. |
 | Work order | A CAMP work order. Its detail lines are S for squawk and T for task. |
-| Tech Log | myGFO's electronic tech log: defects, deferrals and release to service. |
+| Tech Log | myGFO's electronic tech log: defects, deferrals, planners, work cards and release to service. It is linked to CAMP and in beta. |
 | AOG | Aircraft on ground. |
 | CEG | The developer that builds production myGFO. |
